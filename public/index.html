@@ -7,31 +7,56 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚨</text></svg>">
 <style>
   :root {
-    --bg: #12100e; --panel: #1d1a16; --borda: #3a3229; --texto: #efe6d8; --fraco: #a89a86;
-    --ouro: #d9a441; --verde: #4cc26b; --vermelho: #e5413a;
+    --bg: #06101f; --panel: #0c1a33; --borda: #1f3459; --texto: #eef2fa; --fraco: #93a3c0;
+    --ouro: #e3b14b; --ouro-claro: #f5d983; --safira: #3d8bff; --verde: #4cc26b; --vermelho: #e5413a;
+    --campo: #050d1a; --botao: #142646; --botao-hover: #1b3260;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--texto);
+    margin: 0; min-height: 100vh; color: var(--texto);
+    background: radial-gradient(ellipse at top, #12305f 0%, var(--bg) 55%) fixed, var(--bg);
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     display: flex; justify-content: center; padding: 24px 16px;
   }
-  .wrap { width: 100%; max-width: 520px; }
-  h1 { font-size: 26px; margin: 0 0 4px; color: var(--ouro); letter-spacing: .5px; }
-  .sub { color: var(--fraco); margin: 0 0 20px; font-size: 14px; }
-  .card { background: var(--panel); border: 1px solid var(--borda); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .wrap { width: 100%; max-width: 560px; }
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  header img { width: 84px; height: auto; flex: none; filter: drop-shadow(0 0 14px rgba(61,139,255,.45)); }
+  h1 { font-size: 28px; margin: 0; color: var(--ouro); letter-spacing: .5px; line-height: 1.1;
+       background: linear-gradient(180deg, var(--ouro-claro), var(--ouro)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .guild { font-size: 13px; font-weight: 700; color: var(--safira); letter-spacing: 1.5px; text-transform: uppercase; margin: 2px 0 4px; }
+  .sub { color: var(--fraco); margin: 0; font-size: 14px; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--ouro-claro); letter-spacing: .3px; }
+  .streamers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 460px) { .streamers { grid-template-columns: 1fr; } }
+  .st-card { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; background: var(--campo);
+             border: 1px solid var(--borda); color: var(--texto); text-decoration: none; min-width: 0; transition: border-color .15s, transform .15s; }
+  .st-card:hover { border-color: var(--ouro); transform: translateY(-1px); }
+  .st-card.live { border-color: rgba(229,65,58,.7); background: linear-gradient(90deg, rgba(229,65,58,.14), var(--campo) 70%); grid-column: 1 / -1; }
+  .st-av { width: 36px; height: 36px; border-radius: 50%; flex: none; background: #9146ff; display: grid; place-items: center;
+           font-weight: 800; color: #fff; font-size: 15px; overflow: hidden; }
+  .st-card.live .st-av { box-shadow: 0 0 0 2px var(--vermelho); }
+  .st-av img { width: 100%; height: 100%; object-fit: cover; }
+  .st-info { min-width: 0; flex: 1; }
+  .st-nome { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-det { font-size: 12px; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .selo { flex: none; background: var(--vermelho); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .5px;
+          padding: 3px 7px; border-radius: 5px; display: flex; align-items: center; gap: 5px; }
+  .selo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pisca .8s infinite alternate; }
+  footer { text-align: center; color: var(--fraco); font-size: 12px; margin: 18px 0 8px; }
+  footer b { color: var(--ouro); }
+  .card { background: rgba(12,26,51,.92); border: 1px solid var(--borda); border-radius: 12px; padding: 18px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
   label { display: block; font-size: 13px; color: var(--fraco); margin: 0 0 6px; }
   input[type=text] {
     width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--borda);
-    background: #0f0d0b; color: var(--texto); font-size: 16px; margin-bottom: 14px;
+    background: var(--campo); color: var(--texto); font-size: 16px; margin-bottom: 14px;
   }
   input[type=text]:focus { outline: 2px solid var(--ouro); border-color: transparent; }
   button {
     font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--borda);
-    background: #2a251f; color: var(--texto); padding: 9px 14px;
+    background: var(--botao); color: var(--texto); padding: 9px 14px;
   }
-  button:hover { background: #332c25; }
-  button.principal { background: var(--ouro); color: #1a1408; border: none; font-weight: 700; width: 100%; padding: 13px; font-size: 17px; }
+  button:hover { background: var(--botao-hover); }
+  button.principal { background: linear-gradient(180deg, var(--ouro-claro), var(--ouro)); color: #1a1408; border: none; font-weight: 700; width: 100%; padding: 13px; font-size: 17px; }
   button.principal:hover { filter: brightness(1.08); }
   .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -55,7 +80,7 @@
   #alerta .grande { font-size: 24px; font-weight: 800; margin-bottom: 10px; word-break: break-word; }
   #alerta button { background: #fff; color: #8a1410; border: none; font-weight: 700; padding: 10px 22px; }
   @keyframes fundo { to { background: #9e1f1a; } }
-  #semNet { display: none; background: #4a3b12; border: 1px solid var(--ouro); color: #ffe3a3; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  #semNet { display: none; background: #3d3210; border: 1px solid var(--ouro); color: #ffe3a3; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
   #semNet.ativo { display: block; }
   .ajustes { display: grid; gap: 12px; }
   .ajustes .linha { justify-content: space-between; }
@@ -69,8 +94,14 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>⚔️ Alerta PT</h1>
-  <p class="sub">Toca uma sirene pra PT inteira quando a internet de alguém cair.</p>
+  <header>
+    <img src="/logo.png" alt="Guild Genesis">
+    <div>
+      <h1>Alerta PT</h1>
+      <div class="guild">Guild Genesis · Mystian</div>
+      <p class="sub">Toca uma sirene pra PT inteira quando a internet de alguém cair.</p>
+    </div>
+  </header>
 
   <!-- Tela de entrada -->
   <div id="telaEntrada" class="card">
@@ -119,6 +150,14 @@
       <div id="log"></div>
     </div>
   </div>
+
+  <!-- Streamers apoiados -->
+  <div class="card" id="cardStreamers">
+    <h2>💜 Streamers que a Genesis apoia</h2>
+    <div class="streamers" id="streamers"></div>
+  </div>
+
+  <footer>Feito pela guild <b>Genesis</b> · Mystian</footer>
 </div>
 
 <script>
@@ -354,6 +393,53 @@
       if (agora % 1000 < 250) renderLista(); // atualiza o "caiu há Xs"
     };
   }
+
+  // ---------- Streamers apoiados ----------
+  function renderStreamers(lista) {
+    const box = $("streamers");
+    box.textContent = "";
+    if (!lista.length) { $("cardStreamers").classList.add("escondido"); return; }
+    const ordem = new Map(lista.map((s, i) => [s.login, i]));
+    const ordenados = [...lista].sort((a, b) =>
+      (b.live - a.live) || (b.viewers - a.viewers) || (ordem.get(a.login) - ordem.get(b.login)));
+    for (const s of ordenados) {
+      const a = document.createElement("a");
+      a.className = "st-card" + (s.live ? " live" : "");
+      a.href = "https://www.twitch.tv/" + encodeURIComponent(s.login);
+      a.target = "_blank"; a.rel = "noopener";
+      const av = document.createElement("div"); av.className = "st-av";
+      // Foto: vem da Twitch quando a chave está configurada; senão, busca pelo unavatar.io.
+      // Se nada carregar, mostra a inicial do nome.
+      const foto = (s.avatar && /^https:\/\//.test(s.avatar))
+        ? s.avatar
+        : "https://unavatar.io/twitch/" + encodeURIComponent(s.login) + "?fallback=false";
+      const img = document.createElement("img"); img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+      img.onerror = () => { img.remove(); av.textContent = (s.nome || s.login).charAt(0).toUpperCase(); };
+      img.src = foto; av.append(img);
+      const info = document.createElement("div"); info.className = "st-info";
+      const nm = document.createElement("div"); nm.className = "st-nome"; nm.textContent = s.nome || s.login;
+      const det = document.createElement("div"); det.className = "st-det";
+      if (s.live) {
+        det.textContent = [s.viewers ? `${s.viewers.toLocaleString("pt-BR")} assistindo` : "", s.jogo, s.titulo].filter(Boolean).join(" · ");
+      } else {
+        det.textContent = "twitch.tv/" + s.login;
+      }
+      info.append(nm, det);
+      a.append(av, info);
+      if (s.live) { const selo = document.createElement("span"); selo.className = "selo"; selo.textContent = "AO VIVO"; a.append(selo); }
+      box.append(a);
+    }
+  }
+  async function carregarStreamers() {
+    try {
+      const r = await fetch("/api/streamers", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      renderStreamers(Array.isArray(d.streamers) ? d.streamers : []);
+    } catch (_) {}
+  }
+  carregarStreamers();
+  setInterval(carregarStreamers, 60000);
 
   // ---------- Botões ----------
   $("btEntrar").onclick = async () => {
