@@ -1,0 +1,13 @@
+{
+  "name": "alerta-pt",
+  "version": "1.0.0",
+  "description": "Sirene para a PT quando a internet de alguém cair (Rubinot / Tibia)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

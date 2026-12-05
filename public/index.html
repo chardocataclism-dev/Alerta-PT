@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerta PT</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚨</text></svg>">
+<style>
+  :root {
+    --bg: #12100e; --panel: #1d1a16; --borda: #3a3229; --texto: #efe6d8; --fraco: #a89a86;
+    --ouro: #d9a441; --verde: #4cc26b; --vermelho: #e5413a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--texto);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center; padding: 24px 16px;
+  }
+  .wrap { width: 100%; max-width: 520px; }
+  h1 { font-size: 26px; margin: 0 0 4px; color: var(--ouro); letter-spacing: .5px; }
+  .sub { color: var(--fraco); margin: 0 0 20px; font-size: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--borda); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  label { display: block; font-size: 13px; color: var(--fraco); margin: 0 0 6px; }
+  input[type=text] {
+    width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--borda);
+    background: #0f0d0b; color: var(--texto); font-size: 16px; margin-bottom: 14px;
+  }
+  input[type=text]:focus { outline: 2px solid var(--ouro); border-color: transparent; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--borda);
+    background: #2a251f; color: var(--texto); padding: 9px 14px;
+  }
+  button:hover { background: #332c25; }
+  button.principal { background: var(--ouro); color: #1a1408; border: none; font-weight: 700; width: 100%; padding: 13px; font-size: 17px; }
+  button.principal:hover { filter: brightness(1.08); }
+  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .sala { font-weight: 700; font-size: 18px; }
+  .sala small { color: var(--fraco); font-weight: 400; font-size: 13px; display: block; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--borda); }
+  li:last-child { border-bottom: none; }
+  .bola { width: 12px; height: 12px; border-radius: 50%; background: var(--verde); flex: none; box-shadow: 0 0 8px var(--verde); }
+  li.caiu .bola { background: var(--vermelho); box-shadow: 0 0 10px var(--vermelho); animation: pisca .6s infinite alternate; }
+  li .nome { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .nome em { font-style: normal; color: var(--fraco); font-weight: 400; font-size: 13px; }
+  li .st { font-size: 13px; color: var(--fraco); }
+  li.caiu .st { color: var(--vermelho); font-weight: 700; }
+  @keyframes pisca { to { opacity: .25; } }
+  #alerta {
+    display: none; background: var(--vermelho); color: #fff; border-radius: 12px; padding: 18px;
+    margin-bottom: 14px; text-align: center; animation: fundo 1s infinite alternate;
+  }
+  #alerta.ativo { display: block; }
+  #alerta .grande { font-size: 24px; font-weight: 800; margin-bottom: 10px; word-break: break-word; }
+  #alerta button { background: #fff; color: #8a1410; border: none; font-weight: 700; padding: 10px 22px; }
+  @keyframes fundo { to { background: #9e1f1a; } }
+  #semNet { display: none; background: #4a3b12; border: 1px solid var(--ouro); color: #ffe3a3; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  #semNet.ativo { display: block; }
+  .ajustes { display: grid; gap: 12px; }
+  .ajustes .linha { justify-content: space-between; }
+  input[type=range] { flex: 1; accent-color: var(--ouro); }
+  .dica { font-size: 13px; color: var(--fraco); margin: 10px 0 0; }
+  .vazio { color: var(--fraco); font-size: 14px; padding: 8px 4px; }
+  .escondido { display: none !important; }
+  #log { font-size: 13px; color: var(--fraco); max-height: 140px; overflow: auto; }
+  #log div { padding: 2px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚔️ Alerta PT</h1>
+  <p class="sub">Toca uma sirene pra PT inteira quando a internet de alguém cair.</p>
+
+  <!-- Tela de entrada -->
+  <div id="telaEntrada" class="card">
+    <label for="inNome">Nome do seu char</label>
+    <input id="inNome" type="text" maxlength="30" placeholder="Ex.: Ganso Knight" autocomplete="off">
+    <label for="inSala">Código da sala (combine com a PT)</label>
+    <input id="inSala" type="text" maxlength="32" placeholder="Ex.: pt-ferumbras" autocomplete="off">
+    <button id="btEntrar" class="principal">Entrar na call</button>
+    <p class="dica">Deixe esta aba aberta durante a hunt. Pode minimizar o navegador, o alerta continua funcionando.</p>
+  </div>
+
+  <!-- Tela da sala -->
+  <div id="telaSala" class="escondido">
+    <div id="alerta">
+      <div class="grande" id="alertaTexto"></div>
+      <button id="btSilenciar">Silenciar alarme</button>
+    </div>
+    <div id="semNet">⚠️ <b>Sua conexão com a sala caiu.</b> Tentando reconectar… Enquanto isso você não recebe alertas dos outros.</div>
+
+    <div class="card">
+      <div class="topo">
+        <div class="sala">Sala <span id="txtSala"></span><small id="txtQtd"></small></div>
+        <div class="linha">
+          <button id="btCopiar">Copiar link</button>
+          <button id="btSair">Sair</button>
+        </div>
+      </div>
+      <ul id="lista"><li class="vazio">Conectando…</li></ul>
+    </div>
+
+    <div class="card ajustes">
+      <div class="linha">
+        <span>Volume</span>
+        <input id="inVolume" type="range" min="0" max="1" step="0.05" value="0.8">
+      </div>
+      <div class="linha">
+        <label style="margin:0;color:var(--texto);display:flex;gap:8px;align-items:center;cursor:pointer">
+          <input id="inVoz" type="checkbox" checked> Falar o nome de quem caiu
+        </label>
+        <button id="btTestar">Testar som</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label style="margin-bottom:8px">Histórico</label>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- Configuração ----------
+  const BEAT_MS = 1000;          // de quanto em quanto tempo mando "estou vivo"
+  const MEU_OFFLINE_MS = 5000;   // sem pulso do servidor por esse tempo = minha conexão caiu
+  const SIRENE_REPETE_MS = 4500; // intervalo entre repetições da sirene
+
+  // ---------- Estado ----------
+  const $ = (id) => document.getElementById(id);
+  let meuId = sessionStorage.getItem("alertaPtId");
+  if (!meuId) {
+    meuId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+    sessionStorage.setItem("alertaPtId", meuId);
+  }
+  let nome = "", sala = "";
+  let es = null, worker = null, audio = null;
+  let ultimoBeat = 0, ultimoPulso = 0, meuOffline = false;
+  let membros = [];                // último estado vindo do servidor
+  let recebidoEm = Date.now();     // quando chegou o último estado (pra contar o tempo de queda)
+  const alarmesAtivos = new Map(); // id -> nome (caídos ainda não silenciados)
+  let proximaSirene = 0;
+  let tituloOriginal = document.title, piscaTitulo = false;
+
+  // ---------- Preenche a tela de entrada ----------
+  const params = new URLSearchParams(location.search);
+  $("inNome").value = localStorage.getItem("alertaPtNome") || "";
+  $("inSala").value = params.get("sala") || localStorage.getItem("alertaPtSala") || "";
+  $("inVolume").value = localStorage.getItem("alertaPtVolume") || "0.8";
+  $("inVoz").checked = localStorage.getItem("alertaPtVoz") !== "0";
+
+  const limpaSala = (s) => s.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9_-]/g, "").slice(0, 32);
+
+  // ---------- Áudio (gerado no navegador, sem arquivos) ----------
+  function volume() { return Number($("inVolume").value); }
+
+  function tocarSirene() {
+    if (!audio) return;
+    const t0 = audio.currentTime;
+    const ganho = audio.createGain();
+    ganho.gain.value = 0.0001;
+    ganho.connect(audio.destination);
+    const v = Math.max(0.0001, volume() * 0.5);
+    for (let i = 0; i < 4; i++) {           // 4 "uí-uó" de 0,45 s
+      const osc = audio.createOscillator();
+      osc.type = "sawtooth";
+      const t = t0 + i * 0.45;
+      osc.frequency.setValueAtTime(650, t);
+      osc.frequency.linearRampToValueAtTime(1250, t + 0.22);
+      osc.frequency.linearRampToValueAtTime(650, t + 0.45);
+      osc.connect(ganho);
+      osc.start(t);
+      osc.stop(t + 0.45);
+    }
+    ganho.gain.setValueAtTime(0.0001, t0);
+    ganho.gain.exponentialRampToValueAtTime(v, t0 + 0.03);
+    ganho.gain.setValueAtTime(v, t0 + 1.75);
+    ganho.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.8);
+  }
+
+  function tocarVoltou() {
+    if (!audio) return;
+    const t0 = audio.currentTime;
+    [523, 659, 784].forEach((f, i) => {
+      const osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = "sine"; osc.frequency.value = f;
+      const t = t0 + i * 0.12, v = Math.max(0.0001, volume() * 0.35);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      osc.connect(g); g.connect(audio.destination);
+      osc.start(t); osc.stop(t + 0.32);
+    });
+  }
+
+  let vozPtBr = null;
+  function escolherVoz() {
+    const vozes = speechSynthesis.getVoices();
+    vozPtBr = vozes.find(v => /pt[-_]BR/i.test(v.lang)) || vozes.find(v => /^pt/i.test(v.lang)) || null;
+  }
+  if ("speechSynthesis" in window) { escolherVoz(); speechSynthesis.onvoiceschanged = escolherVoz; }
+
+  function falar(texto) {
+    if (!$("inVoz").checked || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = "pt-BR"; if (vozPtBr) u.voice = vozPtBr;
+    u.volume = Math.min(1, volume() + 0.1); u.rate = 1.1;
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- Alarme ----------
+  function atualizarAlarme() {
+    const nomes = [...alarmesAtivos.values()];
+    if (nomes.length) {
+      $("alertaTexto").textContent = "🚨 " + nomes.join(", ") + (nomes.length > 1 ? " CAÍRAM!" : " CAIU!");
+      $("alerta").classList.add("ativo");
+      piscaTitulo = true;
+    } else {
+      $("alerta").classList.remove("ativo");
+      piscaTitulo = false;
+      document.title = tituloOriginal;
+    }
+  }
+
+  function dispararAlarme(agora) {
+    if (!alarmesAtivos.size || meuOffline) return;
+    if (agora < proximaSirene) return;
+    proximaSirene = agora + SIRENE_REPETE_MS;
+    tocarSirene();
+    const nomes = [...alarmesAtivos.values()];
+    setTimeout(() => falar(nomes.join(" e ") + (nomes.length > 1 ? " caíram!" : " caiu!")), 1900);
+  }
+
+  // ---------- Histórico ----------
+  function log(txt) {
+    const d = document.createElement("div");
+    const h = new Date().toLocaleTimeString("pt-BR");
+    d.textContent = `${h} — ${txt}`;
+    $("log").prepend(d);
+    while ($("log").childElementCount > 50) $("log").lastChild.remove();
+  }
+
+  // ---------- Lista da PT ----------
+  function fmtTempo(ms) {
+    const s = Math.floor(ms / 1000);
+    return s < 60 ? `${s}s` : `${Math.floor(s / 60)}min ${s % 60}s`;
+  }
+
+  function renderLista() {
+    const ul = $("lista");
+    ul.textContent = "";
+    if (!membros.length) {
+      const li = document.createElement("li"); li.className = "vazio"; li.textContent = "Ninguém na sala ainda.";
+      ul.append(li); return;
+    }
+    const ordenados = [...membros].sort((a, b) => (a.status === "caiu" ? -1 : 0) - (b.status === "caiu" ? -1 : 0) || a.nome.localeCompare(b.nome));
+    const passou = Date.now() - recebidoEm;
+    for (const m of ordenados) {
+      const li = document.createElement("li");
+      if (m.status === "caiu") li.className = "caiu";
+      const bola = document.createElement("span"); bola.className = "bola";
+      const n = document.createElement("span"); n.className = "nome"; n.textContent = m.nome;
+      if (m.id === meuId) { const em = document.createElement("em"); em.textContent = " (você)"; n.append(em); }
+      const st = document.createElement("span"); st.className = "st";
+      st.textContent = m.status === "caiu" ? `CAIU há ${fmtTempo(m.desde + passou)}` : "online";
+      li.append(bola, n, st);
+      ul.append(li);
+    }
+    const on = membros.filter(m => m.status !== "caiu").length;
+    $("txtQtd").textContent = `${on} online · ${membros.length - on} caído(s)`;
+  }
+
+  // Aviso amarelo: minha conexão caiu (sem pulso) ou o servidor me marcou como caído
+  function atualizarAvisoMeu() {
+    const eu = membros.find(m => m.id === meuId);
+    $("semNet").classList.toggle("ativo", meuOffline || (eu && eu.status === "caiu"));
+  }
+
+  // ---------- Conexão com o servidor ----------
+  function enviarBeat() {
+    ultimoBeat = Date.now();
+    fetch("/beat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sala, id: meuId, nome }), cache: "no-store",
+    }).catch(() => {});
+  }
+
+  function conectar() {
+    if (es) es.close();
+    const q = new URLSearchParams({ sala, id: meuId, nome });
+    es = new EventSource("/events?" + q.toString());
+    es.addEventListener("pulso", () => { ultimoPulso = Date.now(); });
+    es.addEventListener("estado", (e) => {
+      ultimoPulso = Date.now();
+      const d = JSON.parse(e.data);
+      membros = Array.isArray(d.membros) ? d.membros : [];
+      recebidoEm = Date.now();
+      // tira do alarme quem não está mais caído (voltou ou saiu)
+      for (const id of [...alarmesAtivos.keys()]) {
+        const m = membros.find(x => x.id === id);
+        if (!m || m.status !== "caiu") alarmesAtivos.delete(id);
+      }
+      atualizarAlarme(); renderLista(); atualizarAvisoMeu();
+    });
+    es.addEventListener("caiu", (e) => {
+      const d = JSON.parse(e.data);
+      if (d.id === meuId) return;
+      log(`${d.nome} CAIU`);
+      alarmesAtivos.set(d.id, d.nome);
+      proximaSirene = 0; // toca já
+      atualizarAlarme();
+      dispararAlarme(Date.now());
+    });
+    es.addEventListener("voltou", (e) => {
+      const d = JSON.parse(e.data);
+      if (d.id === meuId) return;
+      log(`${d.nome} voltou (ficou fora ${fmtTempo(d.ficouFora)})`);
+      alarmesAtivos.delete(d.id);
+      atualizarAlarme();
+      tocarVoltou();
+      setTimeout(() => falar(`${d.nome} voltou`), 400);
+    });
+    es.addEventListener("entrou", (e) => { const d = JSON.parse(e.data); if (d.id !== meuId) log(`${d.nome} entrou na sala`); });
+    es.addEventListener("saiu", (e) => { const d = JSON.parse(e.data); if (d.id !== meuId) log(`${d.nome} saiu da sala`); });
+    es.onerror = () => { /* o EventSource reconecta sozinho; o vigia abaixo mostra o aviso */ };
+  }
+
+  // Relógio num Web Worker: navegadores "congelam" timers de abas em segundo plano,
+  // mas timers de Worker continuam rodando. Assim o sinal de vida não para quando você
+  // está com o Tibia na frente.
+  function iniciarRelogio() {
+    const src = "setInterval(() => postMessage(0), 250);";
+    worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+    worker.onmessage = () => {
+      const agora = Date.now();
+      if (agora - ultimoBeat >= BEAT_MS) enviarBeat();
+
+      const offline = agora - ultimoPulso > MEU_OFFLINE_MS;
+      if (offline !== meuOffline) {
+        meuOffline = offline;
+        atualizarAvisoMeu();
+        log(offline ? "Sua conexão com a sala caiu" : "Você reconectou");
+        if (!offline) { enviarBeat(); }
+        // se ficar muito tempo sem pulso, força uma nova conexão
+      }
+      if (offline && es && es.readyState === EventSource.CLOSED) conectar();
+
+      dispararAlarme(agora);
+      if (piscaTitulo) document.title = (Math.floor(agora / 700) % 2) ? "🚨 CAIU ALGUÉM!" : tituloOriginal;
+      if (agora % 1000 < 250) renderLista(); // atualiza o "caiu há Xs"
+    };
+  }
+
+  // ---------- Botões ----------
+  $("btEntrar").onclick = async () => {
+    nome = $("inNome").value.trim().slice(0, 30);
+    sala = limpaSala($("inSala").value);
+    if (!nome) { $("inNome").focus(); return; }
+    if (!sala) { $("inSala").focus(); return; }
+    localStorage.setItem("alertaPtNome", nome);
+    localStorage.setItem("alertaPtSala", sala);
+
+    // O clique libera o som (navegadores bloqueiam áudio sem interação)
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") await audio.resume();
+    if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+
+    history.replaceState(null, "", "?sala=" + encodeURIComponent(sala));
+    $("txtSala").textContent = sala;
+    $("telaEntrada").classList.add("escondido");
+    $("telaSala").classList.remove("escondido");
+    ultimoPulso = Date.now();
+    conectar();
+    enviarBeat();
+    iniciarRelogio();
+    log("Você entrou na sala");
+  };
+  $("inSala").addEventListener("keydown", e => { if (e.key === "Enter") $("btEntrar").click(); });
+  $("inNome").addEventListener("keydown", e => { if (e.key === "Enter") $("inSala").focus(); });
+
+  $("btSilenciar").onclick = () => {
+    alarmesAtivos.clear();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    atualizarAlarme();
+  };
+
+  $("btTestar").onclick = () => {
+    if (audio && audio.state === "suspended") audio.resume();
+    tocarSirene();
+    setTimeout(() => falar(`Teste. ${nome || "Fulano"} caiu!`), 1900);
+  };
+
+  $("inVolume").oninput = () => localStorage.setItem("alertaPtVolume", $("inVolume").value);
+  $("inVoz").onchange = () => localStorage.setItem("alertaPtVoz", $("inVoz").checked ? "1" : "0");
+
+  $("btCopiar").onclick = async () => {
+    const link = location.origin + location.pathname + "?sala=" + encodeURIComponent(sala);
+    try { await navigator.clipboard.writeText(link); $("btCopiar").textContent = "Copiado!"; }
+    catch (_) { prompt("Copie o link:", link); }
+    setTimeout(() => $("btCopiar").textContent = "Copiar link", 1500);
+  };
+
+  function avisarSaida() {
+    if (!sala) return;
+    navigator.sendBeacon("/sair", new Blob([JSON.stringify({ sala, id: meuId })], { type: "application/json" }));
+  }
+  $("btSair").onclick = () => { avisarSaida(); sala = ""; location.href = location.pathname; };
+  // Fechar a aba = saída voluntária, não dispara alarme
+  window.addEventListener("pagehide", avisarSaida);
+})();
+</script>
+</body>
+</html>

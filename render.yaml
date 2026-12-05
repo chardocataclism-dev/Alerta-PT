@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: alerta-pt
+    runtime: node
+    plan: free
+    buildCommand: "echo sem dependencias"
+    startCommand: "node server.js"
+    healthCheckPath: /saude
+    envVars:
+      - key: TIMEOUT_MS
+        value: "4000"
