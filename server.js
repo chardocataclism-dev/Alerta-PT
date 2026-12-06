@@ -20,6 +20,7 @@ const MAX_MEMBERS = 30;
 
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, "public", "index.html"));
 const LOGO_PNG = fs.readFileSync(path.join(__dirname, "public", "logo.png"));
+const EXT_PNG = fs.readFileSync(path.join(__dirname, "public", "extensao.png"));
 
 // ---------- Streamers apoiados (lista em streamers.json) ----------
 // Selo "AO VIVO": precisa das variáveis TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET
@@ -262,6 +263,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/logo.png") {
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
     return res.end(LOGO_PNG);
+  }
+
+  if (req.method === "GET" && url.pathname === "/extensao.png") {
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
+    return res.end(EXT_PNG);
   }
 
   if (req.method === "GET" && url.pathname === "/api/streamers") {

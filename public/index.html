@@ -90,6 +90,23 @@
   .escondido { display: none !important; }
   #log { font-size: 13px; color: var(--fraco); max-height: 140px; overflow: auto; }
   #log div { padding: 2px 0; }
+
+  /* Card da extensão Genesis – Live Points Farm */
+  .ext { position: relative; overflow: hidden; display: flex; gap: 18px; align-items: center; text-decoration: none; color: var(--texto);
+         border-color: rgba(227,177,75,.55); background: linear-gradient(135deg, rgba(20,44,92,.95), rgba(8,18,38,.95)); }
+  .ext::after { content: ""; position: absolute; top: -40%; bottom: -40%; width: 90px; left: -140px; transform: rotate(18deg);
+         background: linear-gradient(90deg, transparent, rgba(255,255,255,.13), transparent); animation: brilho 5s ease-in-out infinite; pointer-events: none; }
+  @keyframes brilho { 0%, 55% { left: -140px; } 100% { left: 110%; } }
+  @media (prefers-reduced-motion: reduce) { .ext::after { animation: none; display: none; } }
+  .ext:hover { border-color: var(--ouro); }
+  .ext-logo { width: 104px; height: 104px; flex: none; filter: drop-shadow(0 0 16px rgba(61,139,255,.6)); }
+  .ext-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--fraco); }
+  .ext-titulo { font-size: 22px; font-weight: 900; line-height: 1.1; margin: 4px 0 6px; text-transform: uppercase; }
+  .ext-titulo span, .ext-desc b { background: linear-gradient(180deg, var(--ouro-claro), var(--ouro)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .ext-desc { font-size: 13.5px; color: #c3cee3; margin-bottom: 12px; }
+  .ext-btn { display: inline-block; background: linear-gradient(180deg, var(--ouro-claro), var(--ouro)); color: #1a1408; font-weight: 800;
+             font-size: 14px; padding: 9px 16px; border-radius: 8px; box-shadow: 0 0 18px rgba(227,177,75,.35); }
+  @media (max-width: 460px) { .ext { flex-direction: column; text-align: center; } }
 </style>
 </head>
 <body>
@@ -150,6 +167,17 @@
       <div id="log"></div>
     </div>
   </div>
+
+  <!-- Extensão Genesis – Live Points Farm -->
+  <a class="card ext" href="https://chromewebstore.google.com/detail/genesis-live-points-farm/bmbblmhdlogbhfogfobmlkihknelcenj?hl=pt-BR" target="_blank" rel="noopener">
+    <img class="ext-logo" src="/extensao.png" alt="Genesis Live Points Farm">
+    <div>
+      <div class="ext-eyebrow">GENESIS • LIVE POINTS FARM</div>
+      <div class="ext-titulo">Farme Live Points <span>automaticamente</span></div>
+      <div class="ext-desc">Extensão <b>GRÁTIS</b> para o seu navegador que farma seus Live Points de forma 100% automática, incluindo lives boostadas!</div>
+      <span class="ext-btn">Instalar grátis na Chrome Web Store ↗</span>
+    </div>
+  </a>
 
   <!-- Streamers apoiados -->
   <div class="card" id="cardStreamers">
