@@ -74,8 +74,9 @@
   @keyframes pisca { to { opacity: .25; } }
   #alerta {
     display: none; background: var(--vermelho); color: #fff; border-radius: 12px; padding: 18px;
-    margin-bottom: 14px; text-align: center; animation: fundo 1s infinite alternate;
+    margin-bottom: 14px; text-align: center;
   }
+  #alerta.tocando { animation: fundo 1s infinite alternate; }
   #alerta.ativo { display: block; }
   #alerta .grande { font-size: 24px; font-weight: 800; margin-bottom: 10px; word-break: break-word; }
   #alerta button { background: #fff; color: #8a1410; border: none; font-weight: 700; padding: 10px 22px; }
@@ -196,6 +197,7 @@
   const BEAT_MS = 1000;          // de quanto em quanto tempo mando "estou vivo"
   const MEU_OFFLINE_MS = 5000;   // sem pulso do servidor por esse tempo = minha conexão caiu
   const SIRENE_REPETE_MS = 4500; // intervalo entre repetições da sirene
+  const TOQUES_MAX = 3;          // quantas vezes o alarme toca antes de parar sozinho
 
   // ---------- Estado ----------
   const $ = (id) => document.getElementById(id);
@@ -209,8 +211,8 @@
   let ultimoBeat = 0, ultimoPulso = 0, meuOffline = false;
   let membros = [];                // último estado vindo do servidor
   let recebidoEm = Date.now();     // quando chegou o último estado (pra contar o tempo de queda)
-  const alarmesAtivos = new Map(); // id -> nome (caídos ainda não silenciados)
-  let proximaSirene = 0;
+  const alarmesAtivos = new Map(); // id -> { nome, toques } (alarmes ainda tocando)
+  let proximaSirene = 0, falaTimer = null, fimTimer = null, sireneAtual = null;
   let tituloOriginal = document.title, piscaTitulo = false;
 
   // ---------- Preenche a tela de entrada ----------
@@ -231,6 +233,7 @@
     const ganho = audio.createGain();
     ganho.gain.value = 0.0001;
     ganho.connect(audio.destination);
+    sireneAtual = ganho;
     const v = Math.max(0.0001, volume() * 0.5);
     for (let i = 0; i < 4; i++) {           // 4 "uí-uó" de 0,45 s
       const osc = audio.createOscillator();
@@ -280,26 +283,49 @@
   }
 
   // ---------- Alarme ----------
+  // Faixa vermelha: aparece enquanto alguém (que não seja você) estiver caído.
+  // Enquanto o alarme toca, pisca e mostra o botão "Silenciar"; depois das 3 vezes fica parada, sem botão.
   function atualizarAlarme() {
-    const nomes = [...alarmesAtivos.values()];
-    if (nomes.length) {
-      $("alertaTexto").textContent = "🚨 " + nomes.join(", ") + (nomes.length > 1 ? " CAÍRAM!" : " CAIU!");
+    const caidos = membros.filter(m => m.status === "caiu" && m.id !== meuId).map(m => m.nome);
+    for (const a of alarmesAtivos.values()) if (!caidos.includes(a.nome)) caidos.push(a.nome);
+    const tocando = alarmesAtivos.size > 0;
+    if (caidos.length) {
+      $("alertaTexto").textContent = "🚨 " + caidos.join(", ") + (caidos.length > 1 ? " CAÍRAM!" : " CAIU!");
       $("alerta").classList.add("ativo");
-      piscaTitulo = true;
     } else {
       $("alerta").classList.remove("ativo");
-      piscaTitulo = false;
-      document.title = tituloOriginal;
     }
+    $("alerta").classList.toggle("tocando", tocando);
+    $("btSilenciar").classList.toggle("escondido", !tocando);
+    piscaTitulo = tocando;
+    if (!tocando) document.title = tituloOriginal;
+  }
+
+  function pararSom() {
+    if (falaTimer) { clearTimeout(falaTimer); falaTimer = null; }
+    if (fimTimer) { clearTimeout(fimTimer); fimTimer = null; }
+    if (sireneAtual) { try { sireneAtual.disconnect(); } catch (_) {} sireneAtual = null; }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
   }
 
   function dispararAlarme(agora) {
-    if (!alarmesAtivos.size || meuOffline) return;
-    if (agora < proximaSirene) return;
+    if (meuOffline || agora < proximaSirene) return;
+    const pendentes = [...alarmesAtivos.values()].filter(a => a.toques < TOQUES_MAX);
+    if (!pendentes.length) return;
     proximaSirene = agora + SIRENE_REPETE_MS;
     tocarSirene();
-    const nomes = [...alarmesAtivos.values()];
-    setTimeout(() => falar(nomes.join(" e ") + (nomes.length > 1 ? " caíram!" : " caiu!")), 1900);
+    for (const a of pendentes) a.toques++;
+    const nomes = pendentes.map(a => a.nome);
+    falaTimer = setTimeout(() => { falaTimer = null; falar(nomes.join(" e ") + (nomes.length > 1 ? " caíram!" : " caiu!")); }, 1900);
+    // Na última vez, espera a sirene e a voz terminarem e então encerra o alarme (o botão some)
+    if (pendentes.some(a => a.toques >= TOQUES_MAX)) {
+      if (fimTimer) clearTimeout(fimTimer);
+      fimTimer = setTimeout(() => {
+        fimTimer = null;
+        for (const [id, a] of alarmesAtivos) if (a.toques >= TOQUES_MAX) alarmesAtivos.delete(id);
+        atualizarAlarme();
+      }, 3800);
+    }
   }
 
   // ---------- Histórico ----------
@@ -367,17 +393,19 @@
       membros = Array.isArray(d.membros) ? d.membros : [];
       recebidoEm = Date.now();
       // tira do alarme quem não está mais caído (voltou ou saiu)
+      const tocavaAntes = alarmesAtivos.size > 0;
       for (const id of [...alarmesAtivos.keys()]) {
         const m = membros.find(x => x.id === id);
         if (!m || m.status !== "caiu") alarmesAtivos.delete(id);
       }
+      if (tocavaAntes && !alarmesAtivos.size) pararSom();
       atualizarAlarme(); renderLista(); atualizarAvisoMeu();
     });
     es.addEventListener("caiu", (e) => {
       const d = JSON.parse(e.data);
       if (d.id === meuId) return;
       log(`${d.nome} CAIU`);
-      alarmesAtivos.set(d.id, d.nome);
+      alarmesAtivos.set(d.id, { nome: d.nome, toques: 0 });
       proximaSirene = 0; // toca já
       atualizarAlarme();
       dispararAlarme(Date.now());
@@ -387,6 +415,7 @@
       if (d.id === meuId) return;
       log(`${d.nome} voltou (ficou fora ${fmtTempo(d.ficouFora)})`);
       alarmesAtivos.delete(d.id);
+      if (!alarmesAtivos.size) pararSom();
       atualizarAlarme();
       tocarVoltou();
       setTimeout(() => falar(`${d.nome} voltou`), 400);
@@ -498,7 +527,7 @@
 
   $("btSilenciar").onclick = () => {
     alarmesAtivos.clear();
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    pararSom();
     atualizarAlarme();
   };
 
